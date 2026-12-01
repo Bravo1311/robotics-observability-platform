@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Logs and runtime data
+*.log
+data/
+logs/
+
+# Frontend
+node_modules/
+dist/
+
+# ROS2 build artifacts
+build/
+install/
+log/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
