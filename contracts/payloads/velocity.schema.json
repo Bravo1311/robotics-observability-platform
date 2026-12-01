@@ -1,0 +1,23 @@
+
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Velocity Payload",
+    "type": "object",
+    "properties": {
+        "frame_id": {
+            "type": "string",
+            "enum": ["local_ned", "local_enu"]
+        },
+        "vx": {
+            "type": "number"
+        },
+        "vy": {
+            "type": "number"
+        },
+        "vz": {
+            "type": "number"
+        }
+    },
+    "required": ["frame_id", "vx", "vy", "vz"],
+    "additionalProperties": false
+}

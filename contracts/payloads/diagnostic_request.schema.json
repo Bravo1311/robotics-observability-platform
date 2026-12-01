@@ -1,0 +1,27 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Diagnostic Request Payload",
+    "type": "object",
+    "properties": {
+        "diagnostic_type": {
+            "type": "string",
+            "enum": [
+                "system",
+                "battery",
+                "sensors",
+                "software"
+            ]
+        },
+        "timeout_ms": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 30000,
+            "default": 5000
+        }
+    },
+    "required": [
+        "diagnostic_type",
+        "timeout_ms"
+    ],
+    "additionalProperties": false
+}

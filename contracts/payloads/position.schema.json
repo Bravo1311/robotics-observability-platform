@@ -1,0 +1,30 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Position Payload",
+    "type": "object",
+    "properties": {
+        "frame_id": {
+            "type": "string",
+            "enum": [
+                "local_ned",
+                "local_enu"
+            ]
+        },
+        "x": {
+            "type": "number"
+        },
+        "y": {
+            "type": "number"
+        },
+        "z": {
+            "type": "number"
+        }
+    },
+    "required": [
+        "frame_id",
+        "x",
+        "y",
+        "z"
+    ],
+    "additionalProperties": false
+}

@@ -1,0 +1,64 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Diagnostic Response Payload",
+    "type": "object",
+    "properties": {
+        "diagnostic_type": {
+            "type": "string",
+            "enum": [
+                "system",
+                "battery",
+                "sensors",
+                "software"
+            ]
+        },
+        "status": {
+            "type": "string",
+            "enum": [
+                "success",
+                "error",
+                "unsupported"
+            ]
+        },
+        "data": {
+            "type": "object"
+        },
+        "error": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+        }
+    },
+    "required": [
+        "diagnostic_type",
+        "status"
+    ],
+    "additionalProperties": false,
+    "if": {
+        "properties": {
+            "status": {
+                "const": "success"
+            }
+        }
+    },
+    "then": {
+        "required": [
+            "data"
+        ],
+        "not": {
+            "required": [
+                "error"
+            ]
+        }
+    },
+    "else": {
+        "required": [
+            "error"
+        ],
+        "not": {
+            "required": [
+                "data"
+            ]
+        }
+    }
+}
