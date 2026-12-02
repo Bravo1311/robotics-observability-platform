@@ -40,7 +40,9 @@ services:
   # ------------------------------------------------
 
   redpanda-init:
-    image: docker.redpanda.com/redpandadata/redpanda:v25.3.11
+    build:
+      context: ./streaming/topic-init
+      dockerfile: Dockerfile
 
     depends_on:
       redpanda:
@@ -57,9 +59,11 @@ services:
       TOPIC_RETENTION_MS: "86400000"
       TOPIC_RETENTION_BYTES: "50000000"
       TOPIC_SEGMENT_BYTES: "10000000"
+      TOPIC_MAPPING_PATH: /contracts/topic_mapping.json
 
     volumes:
       - ./streaming/topic-init/init.sh:/scripts/init.sh:ro
+      - ./contracts:/contracts:ro
 
     restart: "no"
 
