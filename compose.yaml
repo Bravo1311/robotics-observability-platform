@@ -89,6 +89,52 @@ services:
 
     restart: unless-stopped
 
+  event-logger:
+    build:
+      context: ./streaming/event-logger
+      dockerfile: Dockerfile
+
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      redpanda-init:
+        condition: service_completed_successfully
+
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      CONSUMER_GROUP: fleet-logger
+
+    volumes:
+      - ./contracts:/contracts:ro
+      - event-logs:/data
+
+    restart: unless-stopped
+
+  test-producer:
+    build:
+      context: ./streaming/event-logger
+      dockerfile: Dockerfile
+
+    profiles:
+      - test
+
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      redpanda-init:
+        condition: service_completed_successfully
+
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+
+    volumes:
+      - ./contracts:/contracts:ro
+      - ./tests/publish_examples.py:/app/publish_examples.py:ro
+
+    command: ["python", "/app/publish_examples.py"]
+
+    restart: "no"
+
   contract-tests:
     build:
       context: .
@@ -99,3 +145,4 @@ services:
 
 volumes:
   redpanda-data:
+  event-logs:
