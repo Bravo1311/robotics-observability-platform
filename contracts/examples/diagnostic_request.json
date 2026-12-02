@@ -1,0 +1,14 @@
+{
+    "event_id": "00000000-0000-4000-8000-000000000007",
+    "schema_version": 1,
+    "agent_id": "uav_01",
+    "event_type": "requests.diagnostics",
+    "timestamp": "2026-12-01T10:00:01.000Z",
+    "source": "ground",
+    "target": "uav_01",
+    "correlation_id": null,
+    "payload": {
+        "diagnostic_type": "system",
+        "timeout_ms": 5000
+    }
+}

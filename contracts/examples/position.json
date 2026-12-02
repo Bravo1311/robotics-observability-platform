@@ -1,0 +1,17 @@
+
+{
+    "event_id": "00000000-0000-4000-8000-000000000001",
+    "schema_version": 1,
+    "agent_id": "uav_01",
+    "event_type": "telemetry.position",
+    "timestamp": "2026-12-01T10:00:00.000Z",
+    "source": "uav_01",
+    "target": "ground",
+    "correlation_id": null,
+    "payload": {
+        "frame_id": "local_ned",
+        "x": 12.4,
+        "y": 5.2,
+        "z": -10.0
+    }
+}
