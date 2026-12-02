@@ -34,6 +34,35 @@ services:
       start_period: 15s
 
     restart: unless-stopped
+  
+  # ------------------------------------------------
+  # Redpanda topic initialization
+  # ------------------------------------------------
+
+  redpanda-init:
+    image: docker.redpanda.com/redpandadata/redpanda:v25.3.11
+
+    depends_on:
+      redpanda:
+        condition: service_healthy
+
+    entrypoint:
+      - /bin/bash
+      - /scripts/init.sh
+
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      TOPIC_PARTITIONS: "3"
+      TOPIC_REPLICAS: "1"
+      TOPIC_RETENTION_MS: "86400000"
+      TOPIC_RETENTION_BYTES: "50000000"
+      TOPIC_SEGMENT_BYTES: "10000000"
+
+    volumes:
+      - ./streaming/topic-init/init.sh:/scripts/init.sh:ro
+
+    restart: "no"
+
 
   # ------------------------------------------------
   # Contract validation tests
