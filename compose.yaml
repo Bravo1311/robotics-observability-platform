@@ -72,6 +72,23 @@ services:
   # Contract validation tests
   # ------------------------------------------------
 
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:v3.15.0
+
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      redpanda-init:
+        condition: service_completed_successfully
+
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    restart: unless-stopped
+
   contract-tests:
     build:
       context: .
