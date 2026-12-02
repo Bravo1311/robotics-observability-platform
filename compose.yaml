@@ -135,6 +135,21 @@ services:
 
     restart: "no"
 
+  streaming-tests:
+    image: python:3.12-slim
+
+    profiles:
+      - test
+
+    volumes:
+      - ./contracts:/contracts:ro
+      - ./tests/verify_streaming.py:/app/verify_streaming.py:ro
+      - event-logs:/data:ro
+
+    command: ["python", "/app/verify_streaming.py"]
+
+    restart: "no"
+
   contract-tests:
     build:
       context: .
