@@ -2,6 +2,154 @@
 name: robotics-observability-platform
 
 services:
+
+  # ------------------------------------------------
+  # Redpanda event broker
+  # ------------------------------------------------
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v25.3.11
+
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+
+    ports:
+      - "127.0.0.1:19092:19092"
+
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "info", "-X", "brokers=localhost:9092"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+    restart: unless-stopped
+  
+  # ------------------------------------------------
+  # Redpanda topic initialization
+  # ------------------------------------------------
+
+  redpanda-init:
+    build:
+      context: ./streaming/topic-init
+      dockerfile: Dockerfile
+
+    depends_on:
+      redpanda:
+        condition: service_healthy
+
+    entrypoint:
+      - /bin/bash
+      - /scripts/init.sh
+
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      TOPIC_PARTITIONS: "3"
+      TOPIC_REPLICAS: "1"
+      TOPIC_RETENTION_MS: "86400000"
+      TOPIC_RETENTION_BYTES: "50000000"
+      TOPIC_SEGMENT_BYTES: "10000000"
+      TOPIC_MAPPING_PATH: /contracts/topic_mapping.json
+
+    volumes:
+      - ./streaming/topic-init/init.sh:/scripts/init.sh:ro
+      - ./contracts:/contracts:ro
+
+    restart: "no"
+
+
+  # ------------------------------------------------
+  # Contract validation tests
+  # ------------------------------------------------
+
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:v3.15.0
+
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      redpanda-init:
+        condition: service_completed_successfully
+
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    restart: unless-stopped
+
+  event-logger:
+    build:
+      context: ./streaming/event-logger
+      dockerfile: Dockerfile
+
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      redpanda-init:
+        condition: service_completed_successfully
+
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      CONSUMER_GROUP: fleet-logger
+
+    volumes:
+      - ./contracts:/contracts:ro
+      - event-logs:/data
+
+    restart: unless-stopped
+
+  test-producer:
+    build:
+      context: ./streaming/event-logger
+      dockerfile: Dockerfile
+
+    profiles:
+      - test
+
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      redpanda-init:
+        condition: service_completed_successfully
+
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+
+    volumes:
+      - ./contracts:/contracts:ro
+      - ./tests/publish_examples.py:/app/publish_examples.py:ro
+
+    command: ["python", "/app/publish_examples.py"]
+
+    restart: "no"
+
+  streaming-tests:
+    image: python:3.12-slim
+
+    profiles:
+      - test
+
+    volumes:
+      - ./contracts:/contracts:ro
+      - ./tests/verify_streaming.py:/app/verify_streaming.py:ro
+      - event-logs:/data:ro
+
+    command: ["python", "/app/verify_streaming.py"]
+
+    restart: "no"
+
   contract-tests:
     build:
       context: .
@@ -9,3 +157,7 @@ services:
     profiles:
       - test
     restart: "no"
+
+volumes:
+  redpanda-data:
+  event-logs:
