@@ -6,6 +6,7 @@ from pathlib import Path
 from jsonschema.exceptions import ValidationError
 
 import agent.converters.standard_ros
+import agent.converters.px4
 
 from agent.core.config_loader import load_config
 from agent.core.subscription_manager import SubscriptionManager

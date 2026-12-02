@@ -1,4 +1,4 @@
-agent_id: uav_01
+agent_id: uav_px4_01
 
 gateway:
   url: ws://localhost:8765/ws/agent
