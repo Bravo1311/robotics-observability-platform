@@ -1,0 +1,15 @@
+
+{
+    "event_id": "00000000-0000-4000-8000-000000000005",
+    "schema_version": 1,
+    "agent_id": "uav_01",
+    "event_type": "health.heartbeat",
+    "timestamp": "2026-12-01T10:00:00.000Z",
+    "source": "uav_01",
+    "target": "ground",
+    "correlation_id": null,
+    "payload": {
+        "uptime_s": 120.5,
+        "status": "operational"
+    }
+}

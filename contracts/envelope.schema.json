@@ -1,0 +1,59 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Agent Event Envelope",
+    "type": "object",
+    "properties": {
+        "event_id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "schema_version": {
+            "type": "integer",
+            "const": 1
+        },
+        "agent_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "event_type": {
+            "type": "string",
+            "pattern": "^(telemetry|health|events|requests|responses)\\.[a-z][a-z0-9_]*$"
+        },
+        "timestamp": {
+            "type": "string",
+            "format": "date-time"
+        },
+        "source": {
+            "type": "string",
+            "minLength": 1
+        },
+        "target": {
+            "type": "string",
+            "minLength": 1
+        },
+        "correlation_id": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "format": "uuid"
+        },
+        "payload": {
+            "type": "object"
+        }
+    },
+    "required": [
+        "event_id",
+        "schema_version",
+        "agent_id",
+        "event_type",
+        "timestamp",
+        "source",
+        "target",
+        "correlation_id",
+        "payload"
+    ],
+    "additionalProperties": false
+}

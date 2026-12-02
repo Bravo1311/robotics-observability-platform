@@ -1,0 +1,34 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Orientation Payload",
+    "type": "object",
+    "properties": {
+        "frame_id": {
+            "type": "string",
+            "enum": [
+                "local_ned",
+                "local_enu"
+            ]
+        },
+        "qx": {
+            "type": "number"
+        },
+        "qy": {
+            "type": "number"
+        },
+        "qz": {
+            "type": "number"
+        },
+        "qw": {
+            "type": "number"
+        }
+    },
+    "required": [
+        "frame_id",
+        "qx",
+        "qy",
+        "qz",
+        "qw"
+    ],
+    "additionalProperties": false
+}

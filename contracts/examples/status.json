@@ -1,0 +1,18 @@
+{
+    "event_id": "00000000-0000-4000-8000-000000000006",
+    "schema_version": 1,
+    "agent_id": "uav_01",
+    "event_type": "events.status",
+    "timestamp": "2026-12-01T10:00:00.000Z",
+    "source": "uav_01",
+    "target": "ground",
+    "correlation_id": null,
+    "payload": {
+        "severity": "info",
+        "code": "AGENT_STARTED",
+        "message": "Agent adapter initialized successfully",
+        "details": {
+            "adapter_version": "0.1.0"
+        }
+    }
+}

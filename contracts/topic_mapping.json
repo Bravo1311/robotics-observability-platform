@@ -1,0 +1,54 @@
+
+{
+    "schema_version": 1,
+    "events": {
+        "telemetry.position": {
+            "topic": "agents.telemetry",
+            "payload_schema": "payloads/position.schema.json",
+            "buffer_policy": "latest",
+            "direction": "agent_to_ground"
+        },
+        "telemetry.velocity": {
+            "topic": "agents.telemetry",
+            "payload_schema": "payloads/velocity.schema.json",
+            "buffer_policy": "latest",
+            "direction": "agent_to_ground"
+        },
+        "telemetry.orientation": {
+            "topic": "agents.telemetry",
+            "payload_schema": "payloads/orientation.schema.json",
+            "buffer_policy": "latest",
+            "direction": "agent_to_ground"
+        },
+        "health.battery": {
+            "topic": "agents.health",
+            "payload_schema": "payloads/battery.schema.json",
+            "buffer_policy": "latest",
+            "direction": "agent_to_ground"
+        },
+        "health.heartbeat": {
+            "topic": "agents.health",
+            "payload_schema": "payloads/heartbeat.schema.json",
+            "buffer_policy": "latest",
+            "direction": "agent_to_ground"
+        },
+        "events.status": {
+            "topic": "agents.events",
+            "payload_schema": "payloads/status.schema.json",
+            "buffer_policy": "reliable",
+            "direction": "agent_to_ground"
+        },
+        "requests.diagnostics": {
+            "topic": "agents.requests",
+            "payload_schema": "payloads/diagnostic_request.schema.json",
+            "buffer_policy": "deadline",
+            "direction": "ground_to_agent"
+        },
+        "responses.diagnostics": {
+            "topic": "agents.responses",
+            "payload_schema": "payloads/diagnostic_response.schema.json",
+            "buffer_policy": "reliable",
+            "direction": "agent_to_ground"
+        }
+    }
+}

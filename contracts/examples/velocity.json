@@ -1,0 +1,16 @@
+{
+    "event_id": "00000000-0000-4000-8000-000000000002",
+    "schema_version": 1,
+    "agent_id": "uav_01",
+    "event_type": "telemetry.velocity",
+    "timestamp": "2026-12-01T10:00:00.000Z",
+    "source": "uav_01",
+    "target": "ground",
+    "correlation_id": null,
+    "payload": {
+        "frame_id": "local_ned",
+        "vx": 0.5,
+        "vy": 0.2,
+        "vz": 0.0
+    }
+}
