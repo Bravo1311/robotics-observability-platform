@@ -1,0 +1,47 @@
+agent_id: uav_01
+
+gateway:
+  url: ws://localhost:8765/ws/agent
+
+subscriptions:
+
+  - name: local_position
+    enabled: true
+    ros_topic: /fmu/out/vehicle_local_position
+    ros_type: px4_msgs/msg/VehicleLocalPosition
+    qos: sensor_data
+
+    outputs:
+      - event_type: telemetry.position
+        enabled: true
+        converter: px4_local_position
+        max_rate_hz: 5.0
+
+      - event_type: telemetry.velocity
+        enabled: true
+        converter: px4_local_velocity
+        max_rate_hz: 5.0
+
+  - name: attitude
+    enabled: true
+    ros_topic: /fmu/out/vehicle_attitude
+    ros_type: px4_msgs/msg/VehicleAttitude
+    qos: sensor_data
+
+    outputs:
+      - event_type: telemetry.orientation
+        enabled: true
+        converter: px4_attitude
+        max_rate_hz: 5.0
+
+  - name: battery
+    enabled: true
+    ros_topic: /fmu/out/battery_status
+    ros_type: px4_msgs/msg/BatteryStatus
+    qos: sensor_data
+
+    outputs:
+      - event_type: health.battery
+        enabled: true
+        converter: px4_battery
+        max_rate_hz: 1.0
