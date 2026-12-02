@@ -11,15 +11,15 @@ RETENTION_MS="${TOPIC_RETENTION_MS:-86400000}"         # 24 hour retention
 RETENTION_BYTES="${TOPIC_RETENTION_BYTES:-50000000}"   # 50 MB per partition
 SEGMENT_BYTES="${TOPIC_SEGMENT_BYTES:-10000000}"       # Target log segment size
 
-TOPICS=(
-    "agents.telemetry"
-    "agents.health"
-    "agents.events"
-    "agents.requests"
-    "agents.responses"
-)
+TOPIC_MAPPING="${TOPIC_MAPPING_PATH:-/contracts/topic_mapping.json}"
 
-echo "[INIT] Configuring Redpanda cluster..."
+topic_names=$(jq -er '
+    [.events[].topic] | unique | .[]
+' "$TOPIC_MAPPING")
+
+mapfile -t TOPICS <<< "$topic_names"
+
+echo "[INIT] Discovered ${#TOPICS[@]} topics."
 
 rpk cluster config set auto_create_topics_enabled false \
     -X brokers="$BROKER" \
