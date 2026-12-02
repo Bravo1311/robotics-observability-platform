@@ -1,0 +1,11 @@
+
+name: robotics-observability-platform
+
+services:
+  contract-tests:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    profiles:
+      - test
+    restart: "no"
