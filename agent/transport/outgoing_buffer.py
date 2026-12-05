@@ -95,8 +95,16 @@ class OutgoingBuffer:
 
                 if self._latest.get(key) is event:
                     del self._latest[key]
-                    
+
             self._reliable_turn = (policy != "reliable")
+
+    def discard_latest(self) -> int:
+
+        with self._lock:
+            discarded = len(self._latest)
+            self._latest.clear()
+
+            return discarded
 
     def __len__(self) -> int:
 
