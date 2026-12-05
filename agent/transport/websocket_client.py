@@ -75,7 +75,22 @@ class WebSocketClient:
             if discarded:
                 logger.info("Discarded %d stale measurements", discarded)
 
-            await self._send_loop(websocket)
+            sender = asyncio.create_task(self._send_loop(websocket))
+            receiver = asyncio.create_task(self._receive_loop(websocket))
+
+            try:
+                done, _ = await asyncio.wait(
+                    {sender, receiver},
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+
+            finally:
+                sender.cancel()
+                receiver.cancel()
+                await asyncio.gather(sender, receiver, return_exceptions=True)
+
+            for task in done:
+                task.result()
 
     async def _send_loop(self, websocket) -> None:
 
@@ -89,12 +104,39 @@ class WebSocketClient:
                 continue
 
             try:
-                await websocket.send(json.dumps(event))
+                await websocket.send(json.dumps(event, allow_nan=False))
 
             except ConnectionClosed:
                 return
 
             self._buffer.acknowledge(event)
+
+    async def _receive_loop(self, websocket) -> None:
+
+        try:
+            async for raw in websocket:
+                self._handle_message(raw)
+
+        except ConnectionClosed:
+            return
+
+    def _handle_message(self, raw) -> None:
+
+        try:
+            message = json.loads(raw)
+
+        except json.JSONDecodeError:
+            logger.warning("Ignoring non-JSON message from gateway")
+            return
+
+        if not isinstance(message, dict):
+            logger.warning("Ignoring non-object message from gateway")
+            return
+
+        logger.info(
+            "Received %s from gateway",
+            message.get("event_type", message.get("type")),
+        )
 
     async def _register(self, websocket) -> None:
 
