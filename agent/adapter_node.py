@@ -41,7 +41,7 @@ def main():
 
         except ValidationError as exc:
             node.get_logger().error(
-                f"Invalid event: {exec.message}"
+                f"Invalid event: {exc.message}"
             )
             return
 
