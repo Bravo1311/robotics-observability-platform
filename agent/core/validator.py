@@ -1,8 +1,30 @@
 import json
+import math
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import ValidationError
+
+
+def find_non_finite(value, path: str = "$") -> str | None:
+    """Return the path of the first NaN or infinite number, or None."""
+
+    if isinstance(value, float):
+        return None if math.isfinite(value) else path
+
+    if isinstance(value, dict):
+        children = value.items()
+    elif isinstance(value, list):
+        children = enumerate(value)
+    else:
+        return None
+
+    for key, child in children:
+        found = find_non_finite(child, f"{path}.{key}")
+        if found is not None:
+            return found
+
+    return None
 
 
 class EventValidator:
@@ -12,6 +34,14 @@ class EventValidator:
         contracts_dir = Path(contracts_dir)
 
         format_checker = FormatChecker()
+
+        # jsonschema silently skips formats whose helper package is missing.
+        for required_format in ("date-time", "uuid"):
+            if required_format not in format_checker.checkers:
+                raise RuntimeError(
+                    f"'{required_format}' validation unavailable: "
+                    "install agent/requirements.txt"
+                )
 
         with (contracts_dir / "envelope.schema.json").open() as file:
             envelope_schema = json.load(file)
@@ -54,3 +84,8 @@ class EventValidator:
         self._payload_validators[event_type].validate(
             event["payload"]
         )
+
+        bad_path = find_non_finite(event)
+
+        if bad_path is not None:
+            raise ValidationError(f"Non-finite number at {bad_path}")

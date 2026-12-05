@@ -22,7 +22,7 @@ class EventBuilder:
             "timestamp": datetime.now(timezone.utc)
                 .isoformat(timespec="milliseconds")
                 .replace("+00:00", "Z"),
-            "source": "agent",
+            "source": self._agent_id,
             "target": "ground",
             "correlation_id": correlation_id,
             "payload": payload,
