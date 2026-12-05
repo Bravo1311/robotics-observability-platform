@@ -1,0 +1,2 @@
+websockets>=17.0,<18.0
+rfc3339-validator>=0.1.4,<0.2
