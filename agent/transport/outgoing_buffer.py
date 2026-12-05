@@ -28,6 +28,7 @@ class OutgoingBuffer:
         self._latest = {}
         self._reliable = deque()
         self._reliable_capacity = reliable_capacity
+        self._reliable_turn = True
 
         self._lock = Lock()
 
@@ -60,18 +61,42 @@ class OutgoingBuffer:
                 f"Unsupported outgoing policy: {policy}"
             )
 
-    def pop(self) -> dict | None:
+    def peek(self) -> dict | None:
 
         with self._lock:
 
-            if self._reliable:
-                return self._reliable.popleft()
+            if self._reliable and (self._reliable_turn or not self._latest):
+                return self._reliable[0]
 
             if self._latest:
                 key = next(iter(self._latest))
-                return self._latest.pop(key)
+                return self._latest[key]
 
             return None
+
+    def acknowledge(self, event: dict) -> None:
+
+        event_type = event["event_type"]
+        policy = self._policies[event_type]
+
+        with self._lock:
+
+            if policy == "reliable":
+
+                if self._reliable and self._reliable[0] is event:
+                    self._reliable.popleft()
+
+            elif policy == "latest":
+
+                key = (
+                    event["agent_id"],
+                    event_type,
+                )
+
+                if self._latest.get(key) is event:
+                    del self._latest[key]
+                    
+            self._reliable_turn = (policy != "reliable")
 
     def __len__(self) -> int:
 
