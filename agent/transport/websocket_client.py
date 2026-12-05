@@ -2,9 +2,10 @@ import asyncio
 import json
 import logging
 
-
 from websockets.asyncio.client import connect
-from websockets.exceptions import WebSocketException
+from websockets.exceptions import ConnectionClosed, WebSocketException
+
+from agent.transport.outgoing_buffer import OutgoingBuffer
 
 
 logger = logging.getLogger(__name__)
@@ -22,12 +23,22 @@ class RegistrationError(Exception):
 
 class WebSocketClient:
 
-    def __init__(self, url: str, agent_id: str):
+    def __init__(self, url: str, agent_id: str, buffer: OutgoingBuffer):
         self._url = url
         self._agent_id = agent_id
+        self._buffer = buffer
+
+        self._wakeup = asyncio.Event()
+        self._loop = None
+
+    def notify(self) -> None:
+
+        if self._loop is not None:
+            self._loop.call_soon_threadsafe(self._wakeup.set)
 
     async def run(self) -> None:
 
+        self._loop = asyncio.get_running_loop()
         delay = RECONNECT_INITIAL_DELAY_S
 
         while True:
@@ -35,7 +46,7 @@ class WebSocketClient:
             try:
                 await self.connect_once()
 
-            except(
+            except (
                 OSError,
                 WebSocketException,
                 RegistrationError,
@@ -59,7 +70,31 @@ class WebSocketClient:
             await self._register(websocket)
 
             logger.info("Registered with gateway as %s", self._agent_id)
-            await websocket.wait_closed()
+            discarded = self._buffer.discard_latest()
+
+            if discarded:
+                logger.info("Discarded %d stale measurements", discarded)
+
+            await self._send_loop(websocket)
+
+    async def _send_loop(self, websocket) -> None:
+
+        while True:
+
+            self._wakeup.clear()
+            event = self._buffer.peek()
+
+            if event is None:
+                await self._wakeup.wait()
+                continue
+
+            try:
+                await websocket.send(json.dumps(event))
+
+            except ConnectionClosed:
+                return
+
+            self._buffer.acknowledge(event)
 
     async def _register(self, websocket) -> None:
 
