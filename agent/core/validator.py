@@ -1,3 +1,9 @@
+"""Checks events against the JSON Schema contracts before they are sent.
+
+Validation happens on the agent so that a malformed event is caught where
+it was produced, with a clear error, rather than downstream.
+"""
+
 import json
 import math
 from pathlib import Path
@@ -7,7 +13,11 @@ from jsonschema.exceptions import ValidationError
 
 
 def find_non_finite(value, path: str = "$") -> str | None:
-    """Return the path of the first NaN or infinite number, or None."""
+    """Return the path of the first NaN or infinite number, or None.
+
+    JSON has no NaN or Infinity, and JSON Schema does not reject them, so
+    they are searched for explicitly. Paths look like ``$.payload.voltage``.
+    """
 
     if isinstance(value, float):
         return None if math.isfinite(value) else path
@@ -28,8 +38,15 @@ def find_non_finite(value, path: str = "$") -> str | None:
 
 
 class EventValidator:
+    """Validates the envelope and the payload of each event."""
 
     def __init__(self, contracts_dir: str | Path):
+        """Load the envelope schema and one payload schema per event type.
+
+        Raises:
+            RuntimeError: Format checking for timestamps or UUIDs is
+                unavailable because a dependency is missing.
+        """
 
         contracts_dir = Path(contracts_dir)
 
@@ -54,6 +71,7 @@ class EventValidator:
         with (contracts_dir / "topic_mapping.json").open() as file:
             mapping = json.load(file)
 
+        # event_type -> validator for that type's payload
         self._payload_validators = {}
 
         for event_type, config in mapping["events"].items():
@@ -71,6 +89,7 @@ class EventValidator:
             )
 
     def validate(self, event: dict) -> None:
+        """Raise ValidationError if the event breaks its contract."""
 
         self._envelope_validator.validate(event)
 
