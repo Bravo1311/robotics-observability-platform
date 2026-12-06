@@ -19,6 +19,7 @@ tolerate duplicates (it can deduplicate on ``event_id``).
 import asyncio
 import json
 import logging
+from typing import Callable
 
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, WebSocketException
@@ -39,6 +40,10 @@ RECONNECT_INITIAL_DELAY_S = 1.0
 RECONNECT_MAX_DELAY_S = 10.0
 
 
+# Receives each well-formed message from the gateway, on the network thread.
+MessageHandler = Callable[[dict], None]
+
+
 class RegistrationError(Exception):
     """The gateway did not accept the agent's registration"""
 
@@ -51,10 +56,20 @@ class WebSocketClient:
     (the ROS thread), after it has put an event in the buffer.
     """
 
-    def __init__(self, url: str, agent_id: str, buffer: OutgoingBuffer):
+    def __init__(
+        self,
+        url: str,
+        agent_id: str,
+        buffer: OutgoingBuffer,
+        on_message: MessageHandler | None = None,
+    ):
         self._url = url
         self._agent_id = agent_id
         self._buffer = buffer
+
+        # The client only transports messages; what they mean is decided
+        # by the owner (diagnostics, in the adapter).
+        self._on_message = on_message
 
         # Set when the buffer may hold something new; the sender sleeps on it.
         self._wakeup = asyncio.Event()
@@ -72,8 +87,16 @@ class WebSocketClient:
 
         # Before run() starts there is no loop to wake. Nothing is lost: the
         # event stays in the buffer and the first send loop will peek it.
-        if self._loop is not None:
+        if self._loop is None:
+            return
+
+        try:
             self._loop.call_soon_threadsafe(self._wakeup.set)
+
+        # The network thread has stopped and closed its loop (shutdown or
+        # crash). The event stays in the buffer; there is no one to wake.
+        except RuntimeError:
+            pass
 
     async def run(self) -> None:
         """Connect, and reconnect after every failure, until cancelled."""
@@ -221,12 +244,14 @@ class WebSocketClient:
             logger.warning("Ignoring non-object message from gateway")
             return
 
-        # Placeholder until diagnostics handling exists. Application events
-        # carry "event_type"; transport messages carry "type".
+        # Application events carry "event_type"; transport messages "type".
         logger.info(
             "Received %s from gateway",
             message.get("event_type", message.get("type")),
         )
+
+        if self._on_message is not None:
+            self._on_message(message)
 
     async def _register(self, websocket) -> None:
         """Identify this agent to the gateway and wait for acceptance.
