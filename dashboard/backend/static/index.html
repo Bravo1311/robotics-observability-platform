@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0f1115; --card: #171a21; --line: #262a33; --text: #e6e8ec;
+    --muted: #8a919e; --ok: #3fb27f; --bad: #d9534f; --warn: #e0a83a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 16px 20px; border-bottom: 1px solid var(--line);
+  }
+  h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  #link { color: var(--muted); font-size: 13px; }
+  main {
+    display: grid; gap: 14px; padding: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .name { font-weight: 600; font-size: 16px; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+  .on  { background: rgba(63,178,127,.15); color: var(--ok); }
+  .off { background: rgba(217,83,79,.15); color: var(--bad); }
+  dl {
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 12px;
+    margin: 12px 0; font-variant-numeric: tabular-nums;
+  }
+  dt { color: var(--muted); }
+  dd { margin: 0; text-align: right; }
+  .stale { color: var(--warn); }
+  .row { display: flex; gap: 8px; }
+  select, button {
+    background: #1f232c; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 10px; font: inherit;
+  }
+  button { cursor: pointer; }
+  pre {
+    margin: 10px 0 0; max-height: 160px; overflow: auto; font-size: 12px;
+    color: var(--muted); white-space: pre-wrap; word-break: break-word;
+  }
+  .empty { color: var(--muted); padding: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fleet</h1>
+  <span id="link">connecting…</span>
+</header>
+<main id="fleet"><p class="empty">Waiting for agents…</p></main>
+
+<script>
+// State mirrors the backend: snapshot first, then incremental events.
+const agents = {};
+const STALE_S = 3;
+
+const fmt = (v, d = 2) => (typeof v === "number" ? v.toFixed(d) : "–");
+
+// Staleness uses this browser's own receive time, so it is correct even
+// when the phone's clock disagrees with the robots' clocks.
+function age(entry) {
+  return entry?.seenAt ? (Date.now() - entry.seenAt) / 1000 : Infinity;
+}
+
+function applyEvent(e) {
+  const a = agents[e.agent_id] ??= {
+    agent_id: e.agent_id, online: false, streams: {}, diagnostics: [],
+  };
+  const entry = { timestamp: e.timestamp, payload: e.payload, seenAt: Date.now() };
+  if (e.event_type === "responses.diagnostics") a.diagnostics.push(entry);
+  else if (e.event_type !== "events.status") {
+    const cur = a.streams[e.event_type];
+    if (!cur || cur.timestamp < e.timestamp) a.streams[e.event_type] = entry;
+  }
+}
+
+function value(a, type, render) {
+  const s = a.streams[type];
+  if (!s) return "<dd>–</dd>";
+  const cls = age(s) > STALE_S ? ' class="stale"' : "";
+  return `<dd${cls}>${render(s.payload)}</dd>`;
+}
+
+function render() {
+  const ids = Object.keys(agents).sort();
+  const root = document.getElementById("fleet");
+  if (!ids.length) return;
+
+  // Keep the diagnostic selector stable across re-renders.
+  const chosen = {};
+  root.querySelectorAll("select").forEach(s => chosen[s.dataset.id] = s.value);
+
+  root.innerHTML = ids.map(id => {
+    const a = agents[id];
+    const last = a.diagnostics[a.diagnostics.length - 1];
+    return `<section class="card">
+      <div class="head">
+        <span class="name">${id}</span>
+        <span class="pill ${a.online ? "on" : "off"}">${a.online ? "online" : "offline"}</span>
+      </div>
+      <dl>
+        <dt>Battery</dt>${value(a, "health.battery", p => `${fmt(p.percentage, 0)} %` + (p.voltage ? ` · ${fmt(p.voltage, 1)} V` : ""))}
+        <dt>Position</dt>${value(a, "telemetry.position", p => `${fmt(p.x)}, ${fmt(p.y)}, ${fmt(p.z)} m`)}
+        <dt>Velocity</dt>${value(a, "telemetry.velocity", p => `${fmt(Math.hypot(p.vx, p.vy, p.vz))} m/s`)}
+        <dt>Uptime</dt>${value(a, "health.heartbeat", p => `${fmt(p.uptime_s, 0)} s`)}
+      </dl>
+      <div class="row">
+        <select data-id="${id}">
+          ${["system", "battery", "sensors", "software"].map(t =>
+            `<option${chosen[id] === t ? " selected" : ""}>${t}</option>`).join("")}
+        </select>
+        <button data-id="${id}">Run diagnostic</button>
+      </div>
+      ${last ? `<pre>${JSON.stringify(last.payload, null, 1)}</pre>` : ""}
+    </section>`;
+  }).join("");
+}
+
+document.addEventListener("click", async ev => {
+  const id = ev.target.dataset?.id;
+  if (ev.target.tagName !== "BUTTON" || !id) return;
+  const type = document.querySelector(`select[data-id="${id}"]`).value;
+  await fetch(`/api/agents/${encodeURIComponent(id)}/diagnostics`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ diagnostic_type: type }),
+  });
+});
+
+function connect() {
+  const link = document.getElementById("link");
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/live`);
+  ws.onopen = () => link.textContent = "live";
+  ws.onclose = () => { link.textContent = "reconnecting…"; setTimeout(connect, 2000); };
+  ws.onmessage = msg => {
+    const m = JSON.parse(msg.data);
+    if (m.type === "snapshot") {
+      for (const k in agents) delete agents[k];
+      Object.assign(agents, m.agents);
+      const now = Date.now();
+      for (const a of Object.values(agents)) {
+        for (const s of Object.values(a.streams)) s.seenAt = now;
+      }
+    } else if (m.type === "event") {
+      applyEvent(m.event);
+    } else if (m.type === "connectivity") {
+      for (const [id, c] of Object.entries(m.agents)) {
+        if (agents[id]) agents[id].online = c.online;
+      }
+    }
+  };
+}
+
+// Re-render at a steady rate instead of on every event (~70 events/s).
+setInterval(render, 250);
+connect();
+</script>
+</body>
+</html>
