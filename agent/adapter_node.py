@@ -177,7 +177,9 @@ def main():
     # args=[] keeps rclpy from interpreting this script's arguments.
     rclpy.init(args=[])
 
-    node = Node("observability_adapter")
+    # One adapter runs per robot, so the node name includes the agent ID
+    # (ROS node names may not contain "-").
+    node = Node(f"observability_adapter_{config.agent_id.replace('-', '_')}")
 
     manager = SubscriptionManager(
         node=node,

@@ -39,7 +39,7 @@ subscriptions:
 
   - name: battery
     enabled: true
-    ros_topic: /ap/battery
+    ros_topic: /ap/battery/battery0
     ros_type: sensor_msgs/msg/BatteryState
     qos: sensor_data
 

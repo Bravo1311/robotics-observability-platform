@@ -1,0 +1,55 @@
+# Thesis setup: ArduPilot SITL multi-UAV, one MAVROS instance per drone.
+# One agent process per drone; only the namespace and agent_id differ.
+
+agent_id: drone_1
+
+gateway:
+  url: ws://localhost:8765/ws/agent
+
+subscriptions:
+
+  # Flight controller's position estimate; MAVROS converts it to ENU.
+  - name: local_pose
+    enabled: true
+    ros_topic: /drone_1/mavros/local_position/pose
+    ros_type: geometry_msgs/msg/PoseStamped
+    qos: sensor_data
+
+    outputs:
+      - event_type: telemetry.position
+        enabled: true
+        converter: ros_pose_position
+        frame_id: local_enu
+        max_rate_hz: 5.0
+
+      - event_type: telemetry.orientation
+        enabled: true
+        converter: ros_pose_orientation
+        frame_id: local_enu
+        max_rate_hz: 5.0
+
+  - name: local_velocity
+    enabled: true
+    ros_topic: /drone_1/mavros/local_position/velocity_local
+    ros_type: geometry_msgs/msg/TwistStamped
+    qos: sensor_data
+
+    outputs:
+      - event_type: telemetry.velocity
+        enabled: true
+        converter: ros_twist_velocity
+        frame_id: local_enu
+        max_rate_hz: 5.0
+
+  # Battery as reported by the flight controller (fraction, ROS current sign).
+  - name: battery
+    enabled: true
+    ros_topic: /drone_1/mavros/battery
+    ros_type: sensor_msgs/msg/BatteryState
+    qos: sensor_data
+
+    outputs:
+      - event_type: health.battery
+        enabled: true
+        converter: ros_battery
+        max_rate_hz: 1.0
