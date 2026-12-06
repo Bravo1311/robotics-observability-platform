@@ -1,0 +1,37 @@
+agent_id: robot_01
+
+gateway:
+  url: ws://localhost:8765/ws/agent
+
+subscriptions:
+
+  - name: odometry
+    enabled: true
+    ros_topic: /odom
+    ros_type: nav_msgs/msg/Odometry
+    qos: sensor_data
+
+    outputs:
+      - event_type: telemetry.position
+        enabled: true
+        converter: odometry_position
+        frame_id: local_enu
+        max_rate_hz: 5.0
+
+      - event_type: telemetry.orientation
+        enabled: true
+        converter: odometry_orientation
+        frame_id: local_enu
+        max_rate_hz: 5.0
+
+  - name: battery
+    enabled: true
+    ros_topic: /battery_state
+    ros_type: sensor_msgs/msg/BatteryState
+    qos: sensor_data
+
+    outputs:
+      - event_type: health.battery
+        enabled: true
+        converter: ros_battery
+        max_rate_hz: 2.0

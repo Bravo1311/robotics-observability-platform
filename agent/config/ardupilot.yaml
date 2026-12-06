@@ -1,0 +1,50 @@
+agent_id: uav_ap_01
+
+gateway:
+  url: ws://localhost:8765/ws/agent
+
+subscriptions:
+
+  - name: pose
+    enabled: true
+    ros_topic: /ap/pose/filtered
+    ros_type: geometry_msgs/msg/PoseStamped
+    qos: sensor_data
+
+    outputs:
+      - event_type: telemetry.position
+        enabled: true
+        converter: ros_pose_position
+        frame_id: local_enu
+        max_rate_hz: 5.0
+
+      - event_type: telemetry.orientation
+        enabled: true
+        converter: ros_pose_orientation
+        frame_id: local_enu
+        max_rate_hz: 5.0
+
+  - name: velocity
+    enabled: true
+    ros_topic: /ap/twist/filtered
+    ros_type: geometry_msgs/msg/TwistStamped
+    qos: sensor_data
+
+    outputs:
+      - event_type: telemetry.velocity
+        enabled: true
+        converter: ros_twist_velocity
+        frame_id: local_enu
+        max_rate_hz: 5.0
+
+  - name: battery
+    enabled: true
+    ros_topic: /ap/battery/battery0
+    ros_type: sensor_msgs/msg/BatteryState
+    qos: sensor_data
+
+    outputs:
+      - event_type: health.battery
+        enabled: true
+        converter: ros_battery
+        max_rate_hz: 1.0
