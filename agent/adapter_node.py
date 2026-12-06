@@ -18,6 +18,7 @@ Threads:
 """
 
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -124,6 +125,12 @@ def main():
     def on_message(message):
         """A message from the gateway. Runs on the network thread."""
 
+        # The gateway refused one of our events (contract violation).
+        if message.get("type") == "error":
+            logger.error("Gateway rejected event %s: %s",
+                         message.get("event_id"), message.get("reason"))
+            return
+
         event_type = message.get("event_type")
 
         if event_type != "requests.diagnostics":
@@ -161,8 +168,13 @@ def main():
 
     # ---------------- network ----------------
 
+    # GATEWAY_URL overrides the config file, e.g. to point at the Pi
+    # (contracts/interfaces.md §2: address configurable by environment).
+    gateway_url = os.getenv("GATEWAY_URL", config.gateway.url)
+    logger.info("Gateway: %s", gateway_url)
+
     client = WebSocketClient(
-        config.gateway.url,
+        gateway_url,
         config.agent_id,
         buffer,
         on_message=on_message,
